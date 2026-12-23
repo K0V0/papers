@@ -20,6 +20,7 @@ use crate::application;
 /// Action handling of this widget
 mod actions;
 mod enums;
+pub mod image;
 mod io;
 mod print;
 /// Signal handling callbacks of this widget
@@ -160,6 +161,8 @@ mod imp {
         pub(super) link: RefCell<Option<papers_document::Link>>,
         pub(super) image: RefCell<Option<papers_document::Image>>,
         pub(super) annot: RefCell<Option<papers_document::Annotation>>,
+        // Where the context menu was opened, in view coordinates
+        pub(super) popup_point: Cell<Option<(f64, f64)>>,
         pub(super) attachment: RefCell<Option<papers_document::Attachment>>,
 
         // Misc Runtime State
@@ -957,6 +960,43 @@ impl PpsDocumentView {
 
     pub fn focus_view(&self) {
         self.imp().view.grab_focus();
+    }
+
+    pub fn can_insert_image(&self) -> bool {
+        self.imp().can_insert_image()
+    }
+
+    /// Insert images at a point given in the coordinates of `widget`.
+    pub fn drop_image_files(
+        &self,
+        files: Vec<gio::File>,
+        widget: &impl IsA<gtk::Widget>,
+        x: f64,
+        y: f64,
+    ) {
+        let (x, y) = self.view_point(widget, x, y);
+        self.imp().drop_image_files(files, x, y);
+    }
+
+    /// Insert an image at a point given in the coordinates of `widget`.
+    pub fn drop_texture(
+        &self,
+        texture: &gdk::Texture,
+        widget: &impl IsA<gtk::Widget>,
+        x: f64,
+        y: f64,
+    ) {
+        let (x, y) = self.view_point(widget, x, y);
+        self.imp().drop_texture(texture, x, y);
+    }
+
+    fn view_point(&self, widget: &impl IsA<gtk::Widget>, x: f64, y: f64) -> (f64, f64) {
+        widget
+            .compute_point(
+                &self.imp().view.get(),
+                &graphene::Point::new(x as f32, y as f32),
+            )
+            .map_or((-1., -1.), |p| (p.x().into(), p.y().into()))
     }
 
     pub fn open_annotation_editor(&self, annot: &papers_document::Annotation) {

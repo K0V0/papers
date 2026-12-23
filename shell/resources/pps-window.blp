@@ -127,7 +127,7 @@ template $PpsWindow: Adw.ApplicationWindow {
   };
 
   DropTarget {
-    formats: "GdkFileList";
+    formats: "GdkTexture GdkFileList";
     actions: copy;
     drop => $drag_data_received() swapped;
   }

@@ -618,6 +618,7 @@ impl imp::PpsDocumentView {
             glib::g_warning!("", "Out of scope point");
         }
 
+        self.popup_point.set(Some((x, y)));
         self.view_popup
             .set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
         self.view_popup.popup();
@@ -633,6 +634,7 @@ impl imp::PpsDocumentView {
                 obj.annot.replace(None);
                 obj.link.replace(None);
                 obj.image.replace(None);
+                obj.popup_point.set(None);
             }
         ));
     }

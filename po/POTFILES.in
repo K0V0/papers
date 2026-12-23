@@ -67,6 +67,7 @@ shell/src/annotation_properties_dialog.rs
 shell/src/application.rs
 shell/src/document_view.rs
 shell/src/document_view/actions.rs
+shell/src/document_view/image.rs
 shell/src/document_view/io.rs
 shell/src/document_view/print.rs
 shell/src/document_view/signals.rs

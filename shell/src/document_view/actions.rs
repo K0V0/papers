@@ -78,6 +78,7 @@ impl imp::PpsDocumentView {
 
         self.set_action_enabled("digital-signing", can_sign);
         self.set_action_enabled("manual-signing", can_add_annotation);
+        self.set_action_enabled("paste-image", can_add_annotation);
 
         if can_add_annotation {
             self.setup_signature_context_menu();
@@ -513,6 +514,15 @@ impl imp::PpsDocumentView {
                     self,
                     move |_, _, _| {
                         obj.cmd_copy_image();
+                    }
+                ))
+                .build(),
+            gio::ActionEntryBuilder::new("paste-image")
+                .activate(glib::clone!(
+                    #[weak(rename_to = obj)]
+                    self,
+                    move |_, _, _| {
+                        obj.cmd_paste_image();
                     }
                 ))
                 .build(),

@@ -15,6 +15,7 @@ use papers_view::SizingMode;
 
 use crate::application::spawn;
 use crate::config::PROFILE;
+use crate::document_view::image::is_insertable_image;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum WindowRunMode {
@@ -1253,12 +1254,33 @@ mod imp {
         }
 
         #[template_callback]
-        fn drag_data_received(&self, value: glib::BoxedValue) -> bool {
+        fn drag_data_received(&self, value: glib::BoxedValue, x: f64, y: f64) -> bool {
+            let can_insert_image = self.document_view.can_insert_image();
+
+            if let Ok(texture) = value.get::<gdk::Texture>() {
+                if can_insert_image {
+                    self.document_view
+                        .drop_texture(&texture, self.obj().as_ref(), x, y);
+                }
+                return can_insert_image;
+            }
+
             let Ok(file_list) = value.get_owned::<gdk::FileList>() else {
                 return false;
             };
 
-            for file in file_list.files() {
+            // Images are inserted into the document, anything else is opened
+            let (images, files): (Vec<_>, Vec<_>) = file_list
+                .files()
+                .into_iter()
+                .partition(|file| can_insert_image && is_insertable_image(file));
+
+            if !images.is_empty() {
+                self.document_view
+                    .drop_image_files(images, self.obj().as_ref(), x, y);
+            }
+
+            for file in files {
                 let uri = file.uri();
                 let current_uri = self.file.borrow().as_ref().map(|f| f.uri());
 

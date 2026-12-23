@@ -2,11 +2,10 @@ use crate::sign_manually_dialog::PpsSignManuallyDialog;
 use crate::window::WindowRunMode;
 
 use papers_document::{DocumentSignatures, SignatureStatus};
-use papers_view::annotations_context::AddAnnotationData;
 use papers_view::{JobPriority, JobSignatures};
 
+use super::image::surface_from_pixbuf;
 use super::*;
-use cairo as cairo_rs;
 
 // Constants for manual signature placement
 const SIGNATURE_MARGIN: f64 = 50.0;
@@ -649,58 +648,27 @@ impl imp::PpsDocumentView {
                         let clamp = (max_w / natural_w).min(max_h / natural_h).min(1.0_f64);
                         let (scaled_width, scaled_height) = (natural_w * clamp, natural_h * clamp);
 
-                        // Position: centered on click point, or bottom-right fallback
+                        // Center: click point, or bottom-right fallback
                         let (x, y) = if let Some(pt) = center {
-                            (pt.x() - scaled_width / 2.0, pt.y() - scaled_height / 2.0)
+                            (pt.x(), pt.y())
                         } else {
                             (
-                                page_width - scaled_width - SIGNATURE_MARGIN,
-                                page_height - scaled_height - SIGNATURE_MARGIN,
+                                page_width - scaled_width / 2.0 - SIGNATURE_MARGIN,
+                                page_height - scaled_height / 2.0 - SIGNATURE_MARGIN,
                             )
                         };
 
                         log::info!(
-                            "Creating stamp annotation on page {page} at ({x}, {y}) size {scaled_width}x{scaled_height}",
+                            "Creating stamp annotation on page {page} centered at ({x}, {y}) size {scaled_width}x{scaled_height}",
                         );
 
-                        // Convert Pixbuf to cairo surface FIRST
-                        match cairo_rs::ImageSurface::create(
-                            cairo_rs::Format::ARgb32,
-                            pixbuf.width(),
-                            pixbuf.height(),
-                        ) {
+                        match surface_from_pixbuf(&pixbuf) {
                             Ok(img_surface) => {
-                                let cr = match cairo_rs::Context::new(&img_surface) {
-                                    Ok(ctx) => ctx,
-                                    Err(e) => {
-                                        log::error!("Failed to create cairo context: {}", e);
-                                        imp.warning_message(&gettext("Unable to draw signature."));
-                                        return;
-                                    }
-                                };
-
-                                cr.set_source_pixbuf(&pixbuf, 0.0, 0.0);
-                                if let Err(e) = cr.paint() {
-                                    log::error!("Failed to paint pixbuf to surface: {}", e);
-                                    imp.warning_message(&gettext("Unable to draw signature"));
-                                    return;
-                                }
-
-                                let mut start_point = papers_document::Point::new();
-                                start_point.set_x(x);
-                                start_point.set_y(y);
-
-                                let mut end_point = papers_document::Point::new();
-                                end_point.set_x(x + scaled_width);
-                                end_point.set_y(y + scaled_height);
-
-                                let annot = imp.annots_context.add_annotation_sync(
+                                let annot = imp.add_stamp(
                                     page,
-                                    papers_document::AnnotationType::Stamp,
-                                    &start_point,
-                                    &end_point,
-                                    &gdk::RGBA::TRANSPARENT,
-                                    AddAnnotationData::Stamp(img_surface),
+                                    (x, y),
+                                    (scaled_width, scaled_height),
+                                    img_surface,
                                 );
 
                                 // Track annotation for resize-driven size updates.
@@ -725,8 +693,8 @@ impl imp::PpsDocumentView {
                                 );
                             }
                             Err(e) => {
-                                log::error!("Failed to create cairo surface: {}", e);
-                                imp.warning_message(&gettext("Unable to load signature"));
+                                log::error!("Failed to draw signature: {}", e);
+                                imp.warning_message(&gettext("Unable to draw signature"));
                             }
                         }
                     }

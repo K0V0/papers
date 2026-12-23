@@ -631,6 +631,11 @@ template $PpsDocumentView: Adw.BreakpointBin {
       }
 
       Shortcut {
+        trigger: "<Ctrl>V|<Shift>Insert";
+        action: "action(doc.paste-image)";
+      }
+
+      Shortcut {
         trigger: "<Ctrl>L";
         action: "action(doc.select-page)";
       }
@@ -1685,6 +1690,12 @@ menu view-popup-menu {
     item {
       label: _("_Copy");
       action: "doc.copy";
+    }
+
+    item {
+      label: _("_Paste Image");
+      action: "doc.paste-image";
+      hidden-when: "action-disabled";
     }
 
     item {
